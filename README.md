@@ -49,7 +49,7 @@ Nudge has no auto-updater.
 
 ## Credits
 
-Nudge is based on an MIT-licensed window manager by Pablo Varela. See `LICENSE`.
+Nudge is a fork of [SwiftShift](https://github.com/pablopunk/SwiftShift) by [Pablo Varela](https://github.com/pablopunk), used under the MIT License. See `LICENSE`.
 
 ## License
 
