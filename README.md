@@ -16,6 +16,37 @@
 * Launch at login
 * Hide menu bar icon
 
+## Install
+
+There are no prebuilt downloads, so you build Nudge from source.
+
+Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Icon Composer format).
+
+1. Clone the repo:
+
+   ```bash
+   git clone https://github.com/vladcrishan/Nudge.git
+   cd Nudge
+   ```
+
+2. Build a Release copy and install it to `/Applications`. This quits a running Nudge, replaces it, and opens the new one:
+
+   ```bash
+   make install
+   ```
+
+3. Grant Accessibility access. On first launch Nudge shows **Permissions Required**: click **Grant Access**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. Nudge can't move or resize windows without it.
+
+4. Optional: open Nudge's menu bar icon → Settings to choose your shortcuts and turn on **Launch at login**.
+
+**To update:** `git pull`, then `make install` again. The build is not signed with a developer certificate, so macOS treats each new build as a different app. If Nudge stops responding after an update, remove it from the Accessibility list with the **−** button, add `/Applications/Nudge.app` again, and restart Nudge. Or reset the entry from the terminal:
+
+```bash
+tccutil reset Accessibility app.nudge.Nudge
+```
+
+**To uninstall:** quit Nudge from its menu bar icon, delete `/Applications/Nudge.app`, and run the `tccutil` command above.
+
 ## Build and run
 
 ```bash
