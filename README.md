@@ -6,6 +6,21 @@
   <i>Move and resize windows on macOS with a modifier and a mouse drag</i>
 </p>
 
+## How it works
+
+| Hover | Move | Resize |
+| :---: | :---: | :---: |
+| ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with the move shortcut moves the window and shows a closed hand](assets/screenshots/move.png) | ![Dragging with the resize shortcut resizes the window and shows a resize cursor](assets/screenshots/resize.png) |
+| Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag with your move shortcut (or ⌃⌘): the window follows a closed hand. | Use your resize shortcut and drag: the window grows or shrinks under a resize cursor. |
+
+The ⌃⌘ open hand appears when macOS's own ⌃⌘ window drag is turned on:
+
+```bash
+defaults write -g NSWindowShouldDragOnGesture -bool true
+```
+
+Log out and back in for apps to pick it up. The illustrations are drawn with placeholder windows by `swift scripts/generate-readme-screenshots.swift`.
+
 ## Features
 
 * Move and resize the window under the pointer with a modifier + mouse button
@@ -29,17 +44,37 @@ Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Ic
    cd Nudge
    ```
 
-2. Build a Release copy and install it to `/Applications`. This quits a running Nudge, replaces it, and opens the new one:
+2. Build the app:
 
    ```bash
-   make install
+   make release
    ```
 
-3. Grant Accessibility access. On first launch Nudge shows **Permissions Required**: click **Grant Access**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. Nudge can't move or resize windows without it.
+   The app is created at `build/Release/Nudge.app` inside the cloned `Nudge` folder.
 
-4. Optional: open Nudge's menu bar icon → Settings to choose your shortcuts and turn on **Launch at login**.
+3. Move it into Applications. Open the build folder in Finder:
 
-**To update:** `git pull`, then `make install` again. The build is not signed with a developer certificate, so macOS treats each new build as a different app. If Nudge stops responding after an update, remove it from the Accessibility list with the **−** button, add `/Applications/Nudge.app` again, and restart Nudge. Or reset the entry from the terminal:
+   ```bash
+   open build/Release
+   ```
+
+   Then drag **Nudge.app** into **Applications** in the Finder sidebar. If an older Nudge is there, quit it first (menu bar icon → **Quit**) and choose **Replace**.
+
+   Or do it from the terminal:
+
+   ```bash
+   ditto build/Release/Nudge.app /Applications/Nudge.app
+   ```
+
+4. Open **Nudge** from Applications. It runs in the menu bar, with no Dock icon.
+
+5. Grant Accessibility access. On first launch Nudge shows **Permissions Required**: click **Grant Access**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. Nudge can't move or resize windows without it.
+
+6. Optional: open Nudge's menu bar icon → **Settings** to choose your shortcuts and turn on **Launch at login**.
+
+Shortcut: `make install` does steps 2–4 in one go. It quits a running Nudge, replaces `/Applications/Nudge.app`, and opens the new one.
+
+**To update:** `git pull`, then repeat steps 2–4 (or run `make install`). The build is not signed with a developer certificate, so macOS treats each new build as a different app. If Nudge stops responding after an update, remove it from the Accessibility list with the **−** button, add `/Applications/Nudge.app` again, and restart Nudge. Or reset the entry from the terminal:
 
 ```bash
 tccutil reset Accessibility app.nudge.Nudge
