@@ -13,13 +13,19 @@
 | ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with the move shortcut moves the window and shows a closed hand](assets/screenshots/move.png) | ![Dragging with the resize shortcut resizes the window and shows a resize cursor](assets/screenshots/resize.png) |
 | Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag with your move shortcut (or ⌃⌘): the window follows a closed hand. | Use your resize shortcut and drag: the window grows or shrinks under a resize cursor. |
 
-The ⌃⌘ open hand appears when macOS's own ⌃⌘ window drag is turned on:
+### Optional: macOS's hidden ⌃⌘ window drag
+
+Instead of Nudge's move shortcut, you can use a window drag built into macOS: hold ⌃⌘ and drag anywhere in a window. It has no switch in System Settings, so it's off unless you turn it on from the terminal. Because macOS moves the window itself, the drag is smoother than moving it through Nudge.
 
 ```bash
 defaults write -g NSWindowShouldDragOnGesture -bool true
 ```
 
-Log out and back in for apps to pick it up. The illustrations are drawn with placeholder windows by `swift scripts/generate-readme-screenshots.swift`.
+When it's on, Nudge shows the open hand while ⌃⌘ is held over a window, and the closed hand while you drag. To turn it off again:
+
+```bash
+defaults delete -g NSWindowShouldDragOnGesture
+```
 
 ## Features
 
@@ -98,20 +104,6 @@ tccutil reset Accessibility app.nudge.Nudge.dev
 ```
 
 Nudge has no auto-updater.
-
-## Icons
-
-* App icon: `assets/AppIcon.icon` (Icon Composer). Its layers are generated from `assets/Nudge-Black-Sapphire.svg`:
-
-  ```bash
-  swift scripts/generate-app-icon.swift
-  ```
-
-* Menu bar icons: vector template PDFs generated from `assets/menubar/*.svg`:
-
-  ```bash
-  swift scripts/generate-menubar-icons.swift
-  ```
 
 ## Credits
 
