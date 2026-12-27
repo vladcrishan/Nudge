@@ -6,6 +6,27 @@
   <i>Move and resize windows on macOS with a modifier and a mouse drag</i>
 </p>
 
+## How it works
+
+| Hover | Move | Resize |
+| :---: | :---: | :---: |
+| ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with the move shortcut moves the window and shows a closed hand](assets/screenshots/move.png) | ![Dragging with the resize shortcut resizes the window and shows a resize cursor](assets/screenshots/resize.png) |
+| Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag with your move shortcut (or ⌃⌘): the window follows a closed hand. | Use your resize shortcut and drag: the window grows or shrinks under a resize cursor. |
+
+### Optional: macOS's hidden ⌃⌘ window drag
+
+Instead of Nudge's move shortcut, you can use a window drag built into macOS: hold ⌃⌘ and drag anywhere in a window. It has no switch in System Settings, so it's off unless you turn it on from the terminal. Because macOS moves the window itself, the drag is smoother than moving it through Nudge.
+
+```bash
+defaults write -g NSWindowShouldDragOnGesture -bool true
+```
+
+When it's on, Nudge shows the open hand while ⌃⌘ is held over a window, and the closed hand while you drag. To turn it off again:
+
+```bash
+defaults delete -g NSWindowShouldDragOnGesture
+```
+
 ## Features
 
 * Move and resize the window under the pointer with a modifier + mouse button
@@ -15,6 +36,57 @@
 * Ignore custom apps
 * Launch at login
 * Hide menu bar icon
+
+## Install
+
+There are no prebuilt downloads, so you build Nudge from source.
+
+Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Icon Composer format).
+
+1. Clone the repo:
+
+   ```bash
+   git clone https://github.com/vladcrishan/Nudge.git
+   cd Nudge
+   ```
+
+2. Build the app:
+
+   ```bash
+   make release
+   ```
+
+   The app is created at `build/Release/Nudge.app` inside the cloned `Nudge` folder.
+
+3. Move it into Applications. Open the build folder in Finder:
+
+   ```bash
+   open build/Release
+   ```
+
+   Then drag **Nudge.app** into **Applications** in the Finder sidebar. If an older Nudge is there, quit it first (menu bar icon → **Quit**) and choose **Replace**.
+
+   Or do it from the terminal:
+
+   ```bash
+   ditto build/Release/Nudge.app /Applications/Nudge.app
+   ```
+
+4. Open **Nudge** from Applications. It runs in the menu bar, with no Dock icon.
+
+5. Grant Accessibility access. On first launch Nudge shows **Permissions Required**: click **Grant Access**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. Nudge can't move or resize windows without it.
+
+6. Optional: open Nudge's menu bar icon → **Settings** to choose your shortcuts and turn on **Launch at login**.
+
+Shortcut: `make install` does steps 2–4 in one go. It quits a running Nudge, replaces `/Applications/Nudge.app`, and opens the new one.
+
+**To update:** `git pull`, then repeat steps 2–4 (or run `make install`). The build is not signed with a developer certificate, so macOS treats each new build as a different app. If Nudge stops responding after an update, remove it from the Accessibility list with the **−** button, add `/Applications/Nudge.app` again, and restart Nudge. Or reset the entry from the terminal:
+
+```bash
+tccutil reset Accessibility app.nudge.Nudge
+```
+
+**To uninstall:** quit Nudge from its menu bar icon, delete `/Applications/Nudge.app`, and run the `tccutil` command above.
 
 ## Build and run
 
@@ -32,20 +104,6 @@ tccutil reset Accessibility app.nudge.Nudge.dev
 ```
 
 Nudge has no auto-updater.
-
-## Icons
-
-* App icon: `assets/AppIcon.icon` (Icon Composer). Its layers are generated from `assets/Nudge-Black-Sapphire.svg`:
-
-  ```bash
-  swift scripts/generate-app-icon.swift
-  ```
-
-* Menu bar icons: vector template PDFs generated from `assets/menubar/*.svg`:
-
-  ```bash
-  swift scripts/generate-menubar-icons.swift
-  ```
 
 ## Credits
 
