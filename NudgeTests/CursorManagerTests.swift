@@ -38,6 +38,17 @@ final class CursorManagerTests: XCTestCase {
         XCTAssertEqual(s.cursorState, .idle)
     }
 
+    func testResizeCursorLastsUntilTheResizeEnds() {
+        var s = GestureObserverState()
+        s.flagsChanged(prefixHeld: true)
+        s.resizing = true
+        XCTAssertEqual(s.cursorState, .resize)
+        s.flagsChanged(prefixHeld: false)
+        XCTAssertEqual(s.cursorState, .resize, "releasing the keys first doesn't end it")
+        s.resizing = false
+        XCTAssertEqual(s.cursorState, .idle)
+    }
+
     func testNativeDragPrefixIsExactlyControlCommand() {
         XCTAssertTrue(CursorManager.isNativeDragPrefix([.control, .command]))
         XCTAssertTrue(CursorManager.isNativeDragPrefix([.control, .command, .capsLock]))
@@ -78,9 +89,9 @@ final class CursorManagerTests: XCTestCase {
             (app, 0, 1, win),
             (back, 0, 1, screen),
         ]
-        XCTAssertEqual(WindowManager.topWindowOwner(entries, at: CGPoint(x: 500, y: 300), ownPID: own), app)
-        XCTAssertEqual(WindowManager.topWindowOwner(entries, at: CGPoint(x: 50, y: 50), ownPID: own), back)
-        XCTAssertNil(WindowManager.topWindowOwner(Array(entries.prefix(3)), at: CGPoint(x: 500, y: 300), ownPID: own), "desktop only")
+        XCTAssertEqual(WindowManager.topWindow(entries, at: CGPoint(x: 500, y: 300), ownPID: own)?.pid, app)
+        XCTAssertEqual(WindowManager.topWindow(entries, at: CGPoint(x: 50, y: 50), ownPID: own)?.pid, back)
+        XCTAssertNil(WindowManager.topWindow(Array(entries.prefix(3)), at: CGPoint(x: 500, y: 300), ownPID: own), "desktop only")
     }
 
     func testIgnoredAppsMatchBundleOrExecutable() {

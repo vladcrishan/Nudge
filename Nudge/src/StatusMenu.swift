@@ -125,7 +125,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
   @objc private func addIgnoredApp() {
     let panel = NSOpenPanel()
-    panel.message = "Choose apps that shouldn't show the hand cursor."
+    panel.message = "Choose apps that shouldn't show the hand cursor or be resized."
     panel.prompt = "Ignore"
     panel.allowsMultipleSelection = true
     panel.allowedContentTypes = [.application]
