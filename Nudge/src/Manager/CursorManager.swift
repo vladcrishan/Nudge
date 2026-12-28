@@ -64,6 +64,47 @@ struct GestureObserverState: Equatable {
   }
 }
 
+/// Hides and shows the real cursor, holding at most one window-server hide at a time.
+///
+/// The window server counts hides per app, and switching apps or Spaces can show the cursor while
+/// the hide still counts. Stacking a second hide then risks one being left over after the gesture,
+/// which hides the pointer again at a later switch until Nudge quits. Surplus shows are safe: the
+/// count stops at zero and other apps' hides aren't affected.
+struct SystemCursorHider {
+  var hideCursor: () -> Bool = { CGDisplayHideCursor(CGMainDisplayID()) == .success }
+  var showCursor: () -> Void = { CGDisplayShowCursor(CGMainDisplayID()) }
+  /// `nil` when the private visibility check is unavailable.
+  var isVisible: () -> Bool? = { cursorIsVisible.map { $0() != 0 } }
+  private(set) var isHidden = false
+
+  init() {}
+
+  mutating func hide() {
+    guard !isHidden else { return }
+    isHidden = hideCursor()
+  }
+
+  mutating func show() {
+    guard isHidden else { return }
+    showCursor()
+    isHidden = false
+  }
+
+  /// Replaces the hide if the cursor came back while hidden. Returns true if it had.
+  mutating func rehideIfVisible() -> Bool {
+    guard isHidden, isVisible() == true else { return false }
+    showCursor()
+    isHidden = hideCursor()
+    return true
+  }
+
+  /// Drops a hide the window server may still hold although none is wanted.
+  func releaseLeftover() {
+    guard !isHidden else { return }
+    showCursor()
+  }
+}
+
 /// Shows stock macOS cursors during window gestures:
 /// open hand while the native drag prefix is held, closed hand while dragging,
 /// and the frame-resize cursor while Nudge resizes.
@@ -83,9 +124,6 @@ final class CursorManager {
   private static let followInterval: TimeInterval = 1.0 / 120.0
   /// Window hit-test every 4th tick (30 Hz) while the prefix is held: about 0.6 ms each.
   private static let windowCheckEveryTicks = 4
-  /// Re-hides allowed per hidden period. Normal reappearances are rare; this only stops a runaway
-  /// (about half a second of hides that don't take) from piling up hides that might never be undone.
-  private static let maxExtraHides = 64
   /// How long a freshly shown overlay gets before its occlusion state counts: it reads "not visible"
   /// for about 20 ms after `orderFrontRegardless`.
   private static let overlaySettleTime: CFTimeInterval = 0.15
@@ -99,8 +137,8 @@ final class CursorManager {
   private var pointerTimer: Timer?
   private var ticks = 0
   private var lastCheckedLocation = CGPoint(x: -1, y: -1)
-  private var systemCursorHidden = false
-  private var extraHides = 0
+  private var systemCursor = SystemCursorHider()
+  private var loggedReappearance = false
   private var overlayShownAt: CFTimeInterval = 0
   private lazy var overlay = CursorOverlayWindow()
   private var enabledObserver: Any?
@@ -122,6 +160,13 @@ final class CursorManager {
     }
     for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.activeSpaceDidChangeNotification] {
       systemObservers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.resyncWithHardware() })
+    }
+    // A leftover hide takes effect again when the front app or the Space changes.
+    for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didWakeNotification] {
+      systemObservers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        guard let self, self.currentState == .idle else { return }
+        self.systemCursor.releaseLeftover()
+      })
     }
   }
 
@@ -186,7 +231,7 @@ final class CursorManager {
     if overlay.isVisible && (settling || overlay.occlusionState.contains(.visible)) {
       hideSystemCursor()
     } else {
-      if systemCursorHidden { Self.log.info("Gesture cursor overlay not on screen; showing the system cursor") }
+      if systemCursor.isHidden { Self.log.info("Gesture cursor overlay not on screen; showing the system cursor") }
       showSystemCursor()
     }
   }
@@ -299,30 +344,21 @@ final class CursorManager {
   /// Global while Nudge's connection holds it: other apps can't unhide it, and the
   /// window server shows it again if Nudge quits or crashes.
   private func hideSystemCursor() {
-    guard !systemCursorHidden else { return }
-    systemCursorHidden = CGDisplayHideCursor(CGMainDisplayID()) == .success
+    systemCursor.hide()
   }
 
   private func showSystemCursor() {
-    guard systemCursorHidden else { return }
-    CGDisplayShowCursor(CGMainDisplayID())
-    // Undo extra hides from `keepSystemCursorHidden`, but only while the cursor is still hidden,
-    // so this can't show it more times than it was hidden. `maxExtraHides` bounds what can be left over.
-    while extraHides > 0, let isVisible = cursorIsVisible, isVisible() == 0 {
-      CGDisplayShowCursor(CGMainDisplayID())
-      extraHides -= 1
-    }
-    extraHides = 0
-    systemCursorHidden = false
+    systemCursor.show()
+    loggedReappearance = false
   }
 
   /// Something can show the real cursor again while the gesture cursor is drawn, and then both show.
-  /// Hide it again on the next tick, and log it so the cause can be traced.
+  /// Hide it again on the next tick, and log the first time per hidden period so the cause can be traced.
   private func keepSystemCursorHidden() {
-    guard systemCursorHidden, extraHides < Self.maxExtraHides, let isVisible = cursorIsVisible, isVisible() != 0 else { return }
+    guard systemCursor.rehideIfVisible(), !loggedReappearance else { return }
+    loggedReappearance = true
     let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?"
     Self.log.info("System cursor came back while hidden (frontmost: \(app, privacy: .private)); hiding again")
-    if CGDisplayHideCursor(CGMainDisplayID()) == .success { extraHides += 1 }
   }
 
   /// Watches the pointer while the prefix is held (open hand only over windows) or a cursor is drawn.
