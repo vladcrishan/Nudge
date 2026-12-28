@@ -38,27 +38,12 @@ final class CursorManagerTests: XCTestCase {
         XCTAssertEqual(s.cursorState, .idle)
     }
 
-    func testTrackingBeatsObserver() {
-        XCTAssertEqual(CursorManager.resolve(observer: .grab, tracking: .resize(nil)), .resize(nil))
-        XCTAssertEqual(CursorManager.resolve(observer: .grabbing, tracking: .resize(.topLeft)), .resize(.topLeft))
-        XCTAssertEqual(CursorManager.resolve(observer: .grab, tracking: nil), .grab)
-    }
-
     func testNativeDragPrefixIsExactlyControlCommand() {
         XCTAssertTrue(CursorManager.isNativeDragPrefix([.control, .command]))
         XCTAssertTrue(CursorManager.isNativeDragPrefix([.control, .command, .capsLock]))
         XCTAssertFalse(CursorManager.isNativeDragPrefix([.command]))
         XCTAssertFalse(CursorManager.isNativeDragPrefix([.control, .command, .shift]))
         XCTAssertFalse(CursorManager.isNativeDragPrefix([.control, .option]))
-    }
-
-    func testResizePositionFollowsQuadrant() throws {
-        guard #available(macOS 15.0, *) else { throw XCTSkip("frameResize needs macOS 15") }
-        XCTAssertEqual(CursorManager.frameResizePosition(for: nil), .bottomRight)
-        XCTAssertEqual(CursorManager.frameResizePosition(for: .center), .bottomRight)
-        XCTAssertEqual(CursorManager.frameResizePosition(for: .topLeft), .topLeft)
-        XCTAssertEqual(CursorManager.frameResizePosition(for: .left), .left)
-        XCTAssertEqual(CursorManager.frameResizePosition(for: .bottom), .bottom)
     }
 
     func testOverlayPutsHotSpotUnderPointer() {
@@ -86,22 +71,23 @@ final class CursorManagerTests: XCTestCase {
         let own: pid_t = 1, dock: pid_t = 2, app: pid_t = 3, back: pid_t = 4
         let screen = CGRect(x: 0, y: 0, width: 2560, height: 1440)
         let win = CGRect(x: 100, y: 100, width: 800, height: 600)
-        let entries: [(pid: pid_t, layer: Int, alpha: Double, bounds: CGRect)] = [
+        let entries: [WindowManager.Entry] = [
             (own, Int(CGWindowLevelForKey(.cursorWindow)), 1, CGRect(x: 490, y: 290, width: 32, height: 32)),
             (dock, Int(CGWindowLevelForKey(.dockWindow)), 1, screen),
             (dock, Int(CGWindowLevelForKey(.mainMenuWindow)), 1, CGRect(x: 0, y: 0, width: 2560, height: 30)),
             (app, 0, 1, win),
             (back, 0, 1, screen),
         ]
-        let hit = WindowManager.hitTest(entries, at: CGPoint(x: 500, y: 300), ownPID: own)
-        XCTAssertEqual(hit.window, WindowManager.ScreenWindow(pid: app, bounds: win))
-        XCTAssertTrue(hit.coveredByOwnWindow)
+        XCTAssertEqual(WindowManager.topWindowOwner(entries, at: CGPoint(x: 500, y: 300), ownPID: own), app)
+        XCTAssertEqual(WindowManager.topWindowOwner(entries, at: CGPoint(x: 50, y: 50), ownPID: own), back)
+        XCTAssertNil(WindowManager.topWindowOwner(Array(entries.prefix(3)), at: CGPoint(x: 500, y: 300), ownPID: own), "desktop only")
+    }
 
-        let elsewhere = WindowManager.hitTest(entries, at: CGPoint(x: 50, y: 50), ownPID: own)
-        XCTAssertEqual(elsewhere.window?.pid, back)
-        XCTAssertFalse(elsewhere.coveredByOwnWindow)
-
-        XCTAssertNil(WindowManager.hitTest(Array(entries.prefix(3)), at: CGPoint(x: 500, y: 300), ownPID: own).window, "desktop only")
+    func testIgnoredAppsMatchBundleOrExecutable() {
+        XCTAssertTrue(WindowManager.isIgnored(bundleID: "com.pointum.hazeover", executable: "HazeOver"))
+        XCTAssertTrue(WindowManager.isIgnored(bundleID: nil, executable: "Java"))
+        XCTAssertFalse(WindowManager.isIgnored(bundleID: "com.apple.finder", executable: "Finder"))
+        XCTAssertFalse(WindowManager.isIgnored(bundleID: nil, executable: nil))
     }
 
     /// Counts hides like the window server: the count stops at zero, and an app switch can show the

@@ -20,20 +20,10 @@ assignees: ''
 <!-- Go to Apple menu: About this mac -->
 <!-- e.g Sequoia 15.0.1 -->
 
-#### Settings
+#### ⌃⌘ window drag
 
-<!-- Tick all the boxes to match your Nudge setup -->
+<!-- Output of: defaults read -g NSWindowShouldDragOnGesture -->
 
-- [ ] Launch at login
-- [ ] Show menubar icon
-- [ ] Focus on window
-- [ ] Use quadrants
-#### Shortcuts
+#### App under the pointer
 
-* Move:
-Keyboard: <!-- e.g cmd+alt -->
-Mouse: <!-- none|left|right|both -->
-
-* Resize:
-Keyboard: <!-- e.g cmd+shift -->
-Mouse: <!-- none|left|right|both -->
+<!-- Which app's window were you hovering or dragging? -->

@@ -1,6 +1,6 @@
 // Draws the README illustrations of Nudge's cursor feedback with generic placeholder windows.
 // Usage: swift scripts/generate-readme-screenshots.swift
-// Writes assets/screenshots/{hover,move,resize}.png (800×500 pt at 2x).
+// Writes assets/screenshots/{hover,move}.png (800×500 pt at 2x).
 import AppKit
 
 let size = NSSize(width: 800, height: 500)
@@ -83,15 +83,12 @@ func window(_ frame: NSRect, dimmed: Bool = false) {
   body.stroke()
 }
 
-/// Where the window was before the gesture.
-/// `onWindow`: drawn over a light window, so it uses a dark accent stroke and no fill.
-func ghost(_ frame: NSRect, onWindow: Bool = false) {
+/// Where the window was before the drag.
+func ghost(_ frame: NSRect) {
   let path = NSBezierPath(roundedRect: frame, xRadius: 12, yRadius: 12)
-  if !onWindow {
-    NSColor.white.withAlphaComponent(0.08).setFill()
-    path.fill()
-  }
-  (onWindow ? NSColor(calibratedRed: 0.20, green: 0.40, blue: 0.95, alpha: 0.9) : NSColor.white.withAlphaComponent(0.55)).setStroke()
+  NSColor.white.withAlphaComponent(0.08).setFill()
+  path.fill()
+  NSColor.white.withAlphaComponent(0.55).setStroke()
   path.lineWidth = 2
   path.setLineDash([8, 6], count: 2, phase: 0)
   path.stroke()
@@ -165,22 +162,5 @@ try render("move") {
   ghost(start)
   window(moved)
   cursor(.closedHand, at: NSPoint(x: 360 + 150, y: 250 + 40))
-  caption(keys: ["Move shortcut"], text: "Drag to move: closed hand")
-}
-
-try render("resize") {
-  background()
-  window(backWindow, dimmed: true)
-  let start = NSRect(x: 90, y: 170, width: 380, height: 260)
-  let grown = NSRect(x: 90, y: 90, width: 560, height: 340)
-  window(grown)
-  ghost(start, onWindow: true)
-  let resize: NSCursor
-  if #available(macOS 15.0, *) {
-    resize = .frameResize(position: .bottomRight, directions: .all)
-  } else {
-    resize = .crosshair
-  }
-  cursor(resize, at: NSPoint(x: grown.maxX - 26, y: grown.minY + 26))
-  caption(keys: ["Resize shortcut"], text: "Drag to resize: resize cursor")
+  caption(keys: ["⌃", "⌘"], text: "Drag: closed hand")
 }

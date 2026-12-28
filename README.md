@@ -3,39 +3,42 @@
 <p align="center">
   <img width="200" height="200" alt="Nudge icon" src="assets/icon.png" />
   <br/>
-  <i>Move and resize windows on macOS with a modifier and a mouse drag</i>
+  <i>Cursor feedback for macOS's built-in ⌃⌘ window drag</i>
 </p>
 
 ## How it works
 
-| Hover | Move | Resize |
-| :---: | :---: | :---: |
-| ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with the move shortcut moves the window and shows a closed hand](assets/screenshots/move.png) | ![Dragging with the resize shortcut resizes the window and shows a resize cursor](assets/screenshots/resize.png) |
-| Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag with your move shortcut (or ⌃⌘): the window follows a closed hand. | Use your resize shortcut and drag: the window grows or shrinks under a resize cursor. |
+macOS can move a window when you hold ⌃⌘ and drag anywhere inside it, but it gives no sign that the gesture is ready or active. Nudge adds that sign.
 
-### Optional: macOS's hidden ⌃⌘ window drag
+| Hover | Drag |
+| :---: | :---: |
+| ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with ⌃⌘ held moves the window and shows a closed hand](assets/screenshots/move.png) |
+| Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag: the window follows a closed hand. |
 
-Instead of Nudge's move shortcut, you can use a window drag built into macOS: hold ⌃⌘ and drag anywhere in a window. It has no switch in System Settings, so it's off unless you turn it on from the terminal. Because macOS moves the window itself, the drag is smoother than moving it through Nudge.
+macOS moves the window itself. Nudge only draws the cursor, and never moves windows or blocks input.
+
+### Turn on the ⌃⌘ window drag
+
+The drag has no switch in System Settings, so turn it on from the terminal. Nudge does nothing while it's off.
 
 ```bash
 defaults write -g NSWindowShouldDragOnGesture -bool true
 ```
 
-When it's on, Nudge shows the open hand while ⌃⌘ is held over a window, and the closed hand while you drag. To turn it off again:
+Apps that are already open may need a restart to pick it up. To turn it off again:
 
 ```bash
 defaults delete -g NSWindowShouldDragOnGesture
 ```
 
-## Features
+## Menu
 
-* Move and resize the window under the pointer with a modifier + mouse button
-* Native cursor feedback: open hand while ⌃⌘ is held over a window, closed hand while dragging, resize cursor while resizing
-* Smart resizing with quadrants
-* Focus on window
-* Ignore custom apps
-* Launch at login
-* Hide menu bar icon
+* **Enabled**: turn the cursor feedback on or off
+* **Launch at Login**
+* **Ignored Apps**: apps that don't get the hand cursor. Click one to remove it, or choose **Add App…**
+* **Menu Bar Icon**: outlined, filled or hidden. To bring back a hidden icon, open Nudge again from Applications
+
+A few games and screen overlays are ignored by default (Minecraft, League of Legends, HazeOver, CleanShot X). Ignoring an app only hides the hand: macOS still lets you drag its windows.
 
 ## Install
 
@@ -64,7 +67,7 @@ Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Ic
    open build/Release
    ```
 
-   Then drag **Nudge.app** into **Applications** in the Finder sidebar. If an older Nudge is there, quit it first (menu bar icon → **Quit**) and choose **Replace**.
+   Then drag **Nudge.app** into **Applications** in the Finder sidebar. If an older Nudge is there, quit it first (menu bar icon → **Quit Nudge**) and choose **Replace**.
 
    Or do it from the terminal:
 
@@ -74,9 +77,9 @@ Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Ic
 
 4. Open **Nudge** from Applications. It runs in the menu bar, with no Dock icon.
 
-5. Grant Accessibility access. On first launch Nudge shows **Permissions Required**: click **Grant Access**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. Nudge can't move or resize windows without it.
+5. Click the menu bar icon → **Allow Accessibility Access…**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. macOS requires it for noticing that ⌃⌘ is held while another app is in front.
 
-6. Optional: open Nudge's menu bar icon → **Settings** to choose your shortcuts and turn on **Launch at login**.
+6. Turn on the ⌃⌘ window drag ([see above](#turn-on-the--window-drag)).
 
 Shortcut: `make install` does steps 2–4 in one go. It quits a running Nudge, replaces `/Applications/Nudge.app`, and opens the new one.
 
