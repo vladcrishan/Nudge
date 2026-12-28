@@ -4,16 +4,6 @@ import AppKit
 enum WindowManager {
   typealias Entry = (pid: pid_t, layer: Int, alpha: Double, bounds: CGRect)
 
-  /// Overlays that cover the screen, and games, which don't want a hand drawn over them.
-  private static let ignoredBundleIDs: Set<String> = [
-    "com.apple.notificationcenterui",
-    "pl.maketheweb.cleanshotx",
-    "pl.maketheweb.cleanshotx-setapp",
-    "com.pointum.hazeover",
-    "com.pointum.hazeover-setapp",
-    "com.mojang.minecraft",
-    "com.riotgames.leagueoflegends",
-  ]
   /// Executables that can run without a bundle identifier (Minecraft Java Edition runs as bare `java`).
   private static let ignoredExecutables: Set<String> = ["java", "javaw"]
 
@@ -26,7 +16,9 @@ enum WindowManager {
   }
 
   static func isIgnored(bundleID: String?, executable: String?) -> Bool {
-    ignoredBundleIDs.contains(bundleID ?? "") || ignoredExecutables.contains(executable?.lowercased() ?? "")
+    bundleID == "com.apple.notificationcenterui"
+      || Preferences.ignoredApps.contains(bundleID ?? "")
+      || ignoredExecutables.contains(executable?.lowercased() ?? "")
   }
 
   /// The app that owns the front-most window under `point`. `windows` are ordered front to back.

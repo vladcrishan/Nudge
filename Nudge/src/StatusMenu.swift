@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import ServiceManagement
+import UniformTypeIdentifiers
 
 /// The menu bar icon and its menu. The menu is rebuilt each time it opens, so its checkmarks are always current.
 final class StatusMenu: NSObject, NSMenuDelegate {
@@ -8,10 +9,6 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
   override init() {
     super.init()
-    let icon = NSImage(named: "MenuBarIconOutlined")
-    icon?.isTemplate = true
-    icon?.accessibilityDescription = "Nudge"
-    statusItem.button?.image = icon
     let menu = NSMenu()
     menu.delegate = self
     statusItem.menu = menu
@@ -20,7 +17,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
   func update() {
     statusItem.isVisible = Preferences.showMenuBarIcon
+    statusItem.button?.image = Self.icon(outlined: Preferences.outlinedMenuBarIcon)
     statusItem.button?.appearsDisabled = !Preferences.isEnabled
+  }
+
+  private static func icon(outlined: Bool) -> NSImage? {
+    let icon = NSImage(named: outlined ? "MenuBarIconOutlined" : "MenuBarIcon")
+    icon?.isTemplate = true
+    icon?.accessibilityDescription = "Nudge"
+    return icon
   }
 
   func menuNeedsUpdate(_ menu: NSMenu) {
@@ -46,7 +51,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     items += [
       item("Enabled", #selector(toggleEnabled), checked: isEnabled),
       item("Launch at Login", #selector(toggleLaunchAtLogin), checked: launchesAtLogin),
-      item("Hide Menu Bar Icon", #selector(hideIcon)),
+      .separator(),
+      submenu("Ignored Apps", ignoredAppItems(target: target)),
+      submenu("Menu Bar Icon", iconItems(target: target)),
       .separator(),
       item("About Nudge", #selector(showAbout)),
       quit,
@@ -54,7 +61,75 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     return items
   }
 
+  private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+    let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+    item.submenu = NSMenu(title: title)
+    item.submenu?.items = items
+    return item
+  }
+
+  static func iconItems(target: StatusMenu?) -> [NSMenuItem] {
+    let styles = [("Outlined", true), ("Filled", false)].map { title, outlined in
+      let item = NSMenuItem(title: title, action: #selector(setIconStyle), keyEquivalent: "")
+      item.target = target
+      item.image = icon(outlined: outlined)
+      item.representedObject = outlined
+      item.state = outlined == Preferences.outlinedMenuBarIcon ? .on : .off
+      return item
+    }
+    let hide = NSMenuItem(title: "Hide Icon…", action: #selector(hideIcon), keyEquivalent: "")
+    hide.target = target
+    return styles + [.separator(), hide]
+  }
+
+  static func ignoredAppItems(target: StatusMenu?) -> [NSMenuItem] {
+    let apps = Preferences.ignoredApps.map { id -> NSMenuItem in
+      let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+      let name = url.map { FileManager.default.displayName(atPath: $0.path) } ?? Preferences.defaultIgnoredApps[id] ?? id
+      let item = NSMenuItem(title: name, action: #selector(stopIgnoring), keyEquivalent: "")
+      item.target = target
+      item.representedObject = id
+      item.state = .on
+      item.toolTip = "Click to stop ignoring \(name)"
+      if let url {
+        let image = NSWorkspace.shared.icon(forFile: url.path)
+        image.size = NSSize(width: 16, height: 16)
+        item.image = image
+      }
+      return item
+    }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    // Matched by executable name, not by app, so it can't be edited here.
+    let java = NSMenuItem(title: "Java Apps", action: nil, keyEquivalent: "")
+    java.state = .on
+    java.toolTip = "Always ignored: Minecraft Java Edition runs as plain Java"
+    let add = NSMenuItem(title: "Add App…", action: #selector(addIgnoredApp), keyEquivalent: "")
+    add.target = target
+    return apps + [java, .separator(), add]
+  }
+
   // MARK: - Actions
+
+  @objc private func setIconStyle(_ sender: NSMenuItem) {
+    Preferences.outlinedMenuBarIcon = sender.representedObject as? Bool ?? true
+    update()
+  }
+
+  @objc private func stopIgnoring(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String else { return }
+    Preferences.ignoredApps.remove(id)
+  }
+
+  @objc private func addIgnoredApp() {
+    let panel = NSOpenPanel()
+    panel.message = "Choose apps that shouldn't show the hand cursor."
+    panel.prompt = "Ignore"
+    panel.allowsMultipleSelection = true
+    panel.allowedContentTypes = [.application]
+    panel.directoryURL = URL(fileURLWithPath: "/Applications")
+    NSApp.activate(ignoringOtherApps: true)
+    guard panel.runModal() == .OK else { return }
+    Preferences.ignoredApps.formUnion(panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier })
+  }
 
   @objc private func requestAccess() {
     let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String

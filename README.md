@@ -35,9 +35,10 @@ defaults delete -g NSWindowShouldDragOnGesture
 
 * **Enabled**: turn the cursor feedback on or off
 * **Launch at Login**
-* **Hide Menu Bar Icon**: open Nudge again from Applications to bring it back
+* **Ignored Apps**: apps that don't get the hand cursor. Click one to remove it, or choose **Add App…**
+* **Menu Bar Icon**: outlined, filled or hidden. To bring back a hidden icon, open Nudge again from Applications
 
-The hand doesn't show over a few games and screen overlays (Minecraft, League of Legends, HazeOver, CleanShot X). The list is in `Nudge/src/Manager/WindowManager.swift`.
+A few games and screen overlays are ignored by default (Minecraft, League of Legends, HazeOver, CleanShot X). Ignoring an app only hides the hand: macOS still lets you drag its windows.
 
 ## Install
 
