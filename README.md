@@ -19,7 +19,7 @@ macOS moves the window itself. Nudge only draws the cursor, and never moves wind
 
 ### Turn on the ⌃⌘ window drag
 
-The drag has no switch in System Settings, so turn it on from the terminal. Nudge does nothing while it's off.
+The drag has no switch in System Settings, so it's turned on with a terminal command. Nudge does nothing while it's off. In Nudge's menu, choose **Turn On Window Drag in Terminal…**, or run it yourself:
 
 ```bash
 defaults write -g NSWindowShouldDragOnGesture -bool true
@@ -32,6 +32,8 @@ defaults delete -g NSWindowShouldDragOnGesture
 ```
 
 ## Menu
+
+The top of the menu shows whether Nudge has Accessibility access and whether the ⌃⌘ window drag is on. If something is missing, the menu item to fix it is right below.
 
 * **Enabled**: turn the cursor feedback on or off
 * **Launch at Login**
@@ -79,7 +81,7 @@ Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Ic
 
 5. Click the menu bar icon → **Allow Accessibility Access…**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. macOS requires it for noticing that ⌃⌘ is held while another app is in front.
 
-6. Turn on the ⌃⌘ window drag ([see above](#turn-on-the--window-drag)).
+6. If the menu shows **⌃⌘ Window Drag** as off, choose **Turn On Window Drag in Terminal…** ([details](#turn-on-the--window-drag)).
 
 Shortcut: `make install` does steps 2–4 in one go. It quits a running Nudge, replaces `/Applications/Nudge.app`, and opens the new one.
 

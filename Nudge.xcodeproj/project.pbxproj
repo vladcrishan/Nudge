@@ -9,9 +9,11 @@
 /* Begin PBXBuildFile section */
 		A1B2C3D42F00000200000001 /* CursorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F00000200000002 /* CursorManager.swift */; };
 		174652CE2B33345200241CE6 /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 174652CD2B33345200241CE6 /* WindowManager.swift */; };
+		1781A5E82B31EE4A00F27910 /* NativeDrag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1781A5E72B31EE4A00F27910 /* NativeDrag.swift */; };
 		177FB2512B32160B00B11BA3 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 177FB2502B32160B00B11BA3 /* AppDelegate.swift */; };
 		1781A5E22B31EE4A00F27910 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1781A5E12B31EE4A00F27910 /* App.swift */; };
 		1781A5E42B31EE4A00F27910 /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1781A5E32B31EE4A00F27910 /* StatusMenu.swift */; };
+		1781A5E62B31EE4A00F27910 /* StatusViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1781A5E52B31EE4A00F27910 /* StatusViews.swift */; };
 		1781A5E62B31EE4B00F27910 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1781A5E52B31EE4B00F27910 /* Assets.xcassets */; };
 		1781A5E92B31EE4B00F27910 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1781A5E82B31EE4B00F27910 /* Preview Assets.xcassets */; };
 		17FC9BB42FB3B76200DFB068 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 17FC9BB32FB3B76200DFB068 /* AppIcon.icon */; };
@@ -34,10 +36,12 @@
 /* Begin PBXFileReference section */
 		A1B2C3D42F00000200000002 /* CursorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorManager.swift; sourceTree = "<group>"; };
 		174652CD2B33345200241CE6 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
+		1781A5E72B31EE4A00F27910 /* NativeDrag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDrag.swift; sourceTree = "<group>"; };
 		177FB2502B32160B00B11BA3 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		1781A5DE2B31EE4900F27910 /* Nudge Dev.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Nudge Dev.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1781A5E12B31EE4A00F27910 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		1781A5E32B31EE4A00F27910 /* StatusMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenu.swift; sourceTree = "<group>"; };
+		1781A5E52B31EE4A00F27910 /* StatusViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusViews.swift; sourceTree = "<group>"; };
 		1781A5E52B31EE4B00F27910 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1781A5E82B31EE4B00F27910 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		1781A5EA2B31EE4B00F27910 /* Nudge.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Nudge.entitlements; sourceTree = "<group>"; };
@@ -75,6 +79,7 @@
 				E236331D2B44669200C0E61F /* Preferences.swift */,
 				A1B2C3D42F00000200000002 /* CursorManager.swift */,
 				174652CD2B33345200241CE6 /* WindowManager.swift */,
+				1781A5E72B31EE4A00F27910 /* NativeDrag.swift */,
 			);
 			path = Manager;
 			sourceTree = "<group>";
@@ -84,6 +89,7 @@
 			children = (
 				177FB2502B32160B00B11BA3 /* AppDelegate.swift */,
 				1781A5E32B31EE4A00F27910 /* StatusMenu.swift */,
+				1781A5E52B31EE4A00F27910 /* StatusViews.swift */,
 				1781A5E12B31EE4A00F27910 /* App.swift */,
 				1751BFD62C19E91300559AC7 /* Manager */,
 			);
@@ -247,7 +253,9 @@
 				177FB2512B32160B00B11BA3 /* AppDelegate.swift in Sources */,
 				A1B2C3D42F00000200000001 /* CursorManager.swift in Sources */,
 				1781A5E42B31EE4A00F27910 /* StatusMenu.swift in Sources */,
+				1781A5E62B31EE4A00F27910 /* StatusViews.swift in Sources */,
 				174652CE2B33345200241CE6 /* WindowManager.swift in Sources */,
+				1781A5E82B31EE4A00F27910 /* NativeDrag.swift in Sources */,
 				E236331E2B44669200C0E61F /* Preferences.swift in Sources */,
 				1781A5E22B31EE4A00F27910 /* App.swift in Sources */,
 			);
