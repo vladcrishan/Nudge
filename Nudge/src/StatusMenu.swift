@@ -30,26 +30,30 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.items = Self.items(
-      isTrusted: AXIsProcessTrusted(),
-      isEnabled: Preferences.isEnabled,
+      status: .current,
       launchesAtLogin: SMAppService.mainApp.status == .enabled,
       target: self)
   }
 
-  static func items(isTrusted: Bool, isEnabled: Bool, launchesAtLogin: Bool, target: StatusMenu?) -> [NSMenuItem] {
+  static func items(status: SetupStatus, launchesAtLogin: Bool, target: StatusMenu?) -> [NSMenuItem] {
     func item(_ title: String, _ action: Selector, checked: Bool = false) -> NSMenuItem {
       let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
       item.target = target
       item.state = checked ? .on : .off
       return item
     }
-    var items: [NSMenuItem] = []
-    if !isTrusted {
-      items += [item("Allow Accessibility Access…", #selector(requestAccess)), .separator()]
+    func info(_ title: String, _ view: NSView) -> NSMenuItem {
+      let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+      item.view = view
+      return item
     }
+    var items = [info("Nudge", StatusViews.header(status)), .separator(), info("Status", StatusViews.details(status))]
+    if !status.isTrusted { items.append(item("Allow Accessibility Access…", #selector(requestAccess))) }
+    if !status.isDragOn { items.append(item("Turn On Window Drag in Terminal…", #selector(turnOnDrag))) }
+    items.append(.separator())
     let quit = NSMenuItem(title: "Quit Nudge", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     items += [
-      item("Enabled", #selector(toggleEnabled), checked: isEnabled),
+      item("Enabled", #selector(toggleEnabled), checked: status.isEnabled),
       item("Launch at Login", #selector(toggleLaunchAtLogin), checked: launchesAtLogin),
       .separator(),
       submenu("Ignored Apps", ignoredAppItems(target: target)),
@@ -134,6 +138,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
   @objc private func requestAccess() {
     let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
     _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+  }
+
+  @objc private func turnOnDrag() {
+    NativeDrag.turnOnInTerminal()
   }
 
   @objc private func toggleEnabled() {

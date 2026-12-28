@@ -113,9 +113,7 @@ struct SystemCursorHider {
 final class CursorManager {
   static let shared = CursorManager()
 
-  /// macOS's built-in "drag any window with ⌃⌘ + click" gesture (`defaults write -g NSWindowShouldDragOnGesture -bool true`).
   static let nativeDragPrefix: NSEvent.ModifierFlags = [.control, .command]
-  private static let nativeDragDefaultsKey = "NSWindowShouldDragOnGesture"
   /// Fallback position refresh while a gesture is active, in case no mouse event arrives
   /// (e.g. during the native window drag).
   private static let followInterval: TimeInterval = 1.0 / 120.0
@@ -256,7 +254,7 @@ final class CursorManager {
   private func updatePrefix(_ flags: NSEvent.ModifierFlags) {
     let held = Self.isNativeDragPrefix(flags)
       && Preferences.isEnabled
-      && UserDefaults.standard.bool(forKey: Self.nativeDragDefaultsKey)
+      && NativeDrag.isOn
     observer.flagsChanged(prefixHeld: held)
     if held { checkPointer(force: true) }
   }
