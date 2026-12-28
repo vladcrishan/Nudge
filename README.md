@@ -3,23 +3,23 @@
 <p align="center">
   <img width="200" height="200" alt="Nudge icon" src="assets/icon.png" />
   <br/>
-  <i>Cursor feedback for macOS's built-in ⌃⌘ window drag</i>
+  <i>Move and resize windows on macOS with ⌃⌘ and the mouse</i>
 </p>
 
 ## How it works
 
-macOS can move a window when you hold ⌃⌘ and drag anywhere inside it, but it gives no sign that the gesture is ready or active. Nudge adds that sign.
+macOS can move a window when you hold ⌃⌘ and drag anywhere inside it, but it gives no sign that the gesture is ready or active. Nudge adds that sign, and a matching ⌃⌘ + right-drag that resizes.
 
-| Hover | Drag |
-| :---: | :---: |
-| ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with ⌃⌘ held moves the window and shows a closed hand](assets/screenshots/move.png) |
-| Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag: the window follows a closed hand. |
+| Hover | Move | Resize |
+| :---: | :---: | :---: |
+| ![Holding ⌃⌘ over a window shows an open hand](assets/screenshots/hover.png) | ![Dragging with ⌃⌘ held moves the window and shows a closed hand](assets/screenshots/move.png) | ![Right-dragging with ⌃⌘ held resizes the window and shows a resize cursor](assets/screenshots/resize.png) |
+| Hold ⌃⌘ over any window: the pointer turns into an open hand. | Drag: the window follows a closed hand. | Right-drag: the window's bottom-right corner follows the pointer. |
 
-macOS moves the window itself. Nudge only draws the cursor, and never moves windows or blocks input.
+macOS moves the window itself; Nudge only draws the cursor for that. Nudge does the resizing. A plain ⌃⌘ + right-click without a drag still reaches the app.
 
 ### Turn on the ⌃⌘ window drag
 
-The drag has no switch in System Settings, so it's turned on with a terminal command. Nudge does nothing while it's off. In Nudge's menu, choose **Turn On Window Drag in Terminal…**, or run it yourself:
+The drag has no switch in System Settings, so it's turned on with a terminal command. Without it, only resizing works. In Nudge's menu, choose **Turn On Window Drag in Terminal…**, or run it yourself:
 
 ```bash
 defaults write -g NSWindowShouldDragOnGesture -bool true
@@ -35,12 +35,12 @@ defaults delete -g NSWindowShouldDragOnGesture
 
 The top of the menu shows whether Nudge has Accessibility access and whether the ⌃⌘ window drag is on. If something is missing, the menu item to fix it is right below.
 
-* **Enabled**: turn the cursor feedback on or off
+* **Enabled**: turn the cursors and resizing on or off
 * **Launch at Login**
-* **Ignored Apps**: apps that don't get the hand cursor. Click one to remove it, or choose **Add App…**
+* **Ignored Apps**: apps that don't get the hand cursor or resizing. Click one to remove it, or choose **Add App…**
 * **Menu Bar Icon**: outlined, filled or hidden. To bring back a hidden icon, open Nudge again from Applications
 
-A few games and screen overlays are ignored by default (Minecraft, League of Legends, HazeOver, CleanShot X). Ignoring an app only hides the hand: macOS still lets you drag its windows.
+A few games and screen overlays are ignored by default (Minecraft, League of Legends, HazeOver, CleanShot X). macOS still lets you drag the windows of an ignored app.
 
 ## Install
 
@@ -79,7 +79,7 @@ Requirements: macOS 13 or later, and Xcode 26 or later (the app icon uses the Ic
 
 4. Open **Nudge** from Applications. It runs in the menu bar, with no Dock icon.
 
-5. Click the menu bar icon → **Allow Accessibility Access…**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. macOS requires it for noticing that ⌃⌘ is held while another app is in front.
+5. Click the menu bar icon → **Allow Accessibility Access…**, then turn on **Nudge** in System Settings → Privacy & Security → Accessibility. macOS requires it for noticing ⌃⌘ while another app is in front, and for resizing windows.
 
 6. If the menu shows **⌃⌘ Window Drag** as off, choose **Turn On Window Drag in Terminal…** ([details](#turn-on-the--window-drag)).
 

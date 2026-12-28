@@ -10,9 +10,13 @@ enum WindowManager {
   /// Whether `point` (Core Graphics coordinates, origin top-left) is over another app's window:
   /// not the desktop, menu bar or Dock, and not an ignored app.
   static func isMovableWindow(at point: CGPoint) -> Bool {
-    guard let pid = topWindowOwner(onScreenWindows(), at: point, ownPID: getpid()) else { return false }
-    let app = NSRunningApplication(processIdentifier: pid)
-    return !isIgnored(bundleID: app?.bundleIdentifier, executable: app?.executableURL?.lastPathComponent)
+    movableWindow(at: point) != nil
+  }
+
+  static func movableWindow(at point: CGPoint) -> Entry? {
+    guard let window = topWindow(onScreenWindows(), at: point, ownPID: getpid()) else { return nil }
+    let app = NSRunningApplication(processIdentifier: window.pid)
+    return isIgnored(bundleID: app?.bundleIdentifier, executable: app?.executableURL?.lastPathComponent) ? nil : window
   }
 
   static func isIgnored(bundleID: String?, executable: String?) -> Bool {
@@ -21,14 +25,14 @@ enum WindowManager {
       || ignoredExecutables.contains(executable?.lowercased() ?? "")
   }
 
-  /// The app that owns the front-most window under `point`. `windows` are ordered front to back.
+  /// The front-most app window under `point`. `windows` are ordered front to back.
   /// Only app windows count: layers from normal up to (not including) the Dock. That skips the Dock's
   /// invisible full-screen window, the menu bar, cursor-level overlays and the desktop.
-  static func topWindowOwner(_ windows: [Entry], at point: CGPoint, ownPID: pid_t) -> pid_t? {
+  static func topWindow(_ windows: [Entry], at point: CGPoint, ownPID: pid_t) -> Entry? {
     let appLayers = Int(CGWindowLevelForKey(.normalWindow))..<Int(CGWindowLevelForKey(.dockWindow))
     return windows.first {
       $0.pid != ownPID && $0.alpha > 0 && appLayers.contains($0.layer) && $0.bounds.contains(point)
-    }?.pid
+    }
   }
 
   private static func onScreenWindows() -> [Entry] {

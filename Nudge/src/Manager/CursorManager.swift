@@ -24,6 +24,8 @@ enum CursorState: Equatable {
   case grab
   /// Window is being moved.
   case grabbing
+  /// Window is being resized from its bottom-right corner.
+  case resize
 }
 
 /// What the prefix observer has seen from the keyboard and left mouse button.
@@ -32,8 +34,10 @@ struct GestureObserverState: Equatable {
   /// A movable window is under the pointer: the open hand doesn't show over the desktop, menu bar or Dock.
   var overWindow = true
   var leftDragging = false
+  var resizing = false
 
   var cursorState: CursorState {
+    if resizing { return .resize }
     if leftDragging { return .grabbing }
     if prefixHeld && overWindow { return .grab }
     return .idle
@@ -103,8 +107,8 @@ struct SystemCursorHider {
   }
 }
 
-/// Shows stock macOS cursors during the native window drag:
-/// open hand while the prefix is held over a window, closed hand while dragging.
+/// Shows stock macOS cursors during window gestures: open hand while the prefix is held over a window,
+/// closed hand during the native drag, and the frame-resize cursor while Nudge resizes.
 ///
 /// The app under the pointer keeps setting its own cursor on every mouse move, so setting
 /// ours with `NSCursor.set()` flickers. Instead the real cursor is hidden and the gesture
@@ -126,6 +130,12 @@ final class CursorManager {
 
   private var observer = GestureObserverState()
   private var currentState: CursorState = .idle
+  private lazy var resizeGesture = ResizeGesture { [weak self] resizing in
+    guard let self else { return }
+    self.observer.resizing = resizing
+    if !resizing { self.updatePrefix(NSEvent.modifierFlags) }
+    self.apply()
+  }
   private var baseMonitors: [Any] = []
   private var activeMonitors: [Any] = []
   private var pointerTimer: Timer?
@@ -165,12 +175,14 @@ final class CursorManager {
   }
 
   func reset() {
+    resizeGesture.stop()
     observer = GestureObserverState()
     apply()
   }
 
   func stop() {
     reset()
+    WindowResizer.waitUntilIdle()
     (baseMonitors + activeMonitors).forEach(NSEvent.removeMonitor)
     baseMonitors = []
     activeMonitors = []
@@ -252,16 +264,16 @@ final class CursorManager {
   }
 
   private func updatePrefix(_ flags: NSEvent.ModifierFlags) {
-    let held = Self.isNativeDragPrefix(flags)
-      && Preferences.isEnabled
-      && NativeDrag.isOn
+    let prefixHeld = Self.isNativeDragPrefix(flags) && Preferences.isEnabled
+    resizeGesture.prefixChanged(held: prefixHeld)
+    let held = prefixHeld && NativeDrag.isOn
     observer.flagsChanged(prefixHeld: held)
     if held { checkPointer(force: true) }
   }
 
   /// While the prefix is held, follows whether the pointer is over a movable window.
   private func checkPointer(force: Bool = false) {
-    guard observer.prefixHeld, !observer.leftDragging else { return }
+    guard observer.prefixHeld, !observer.leftDragging, !observer.resizing else { return }
     let location = CGEvent(source: nil)?.location ?? .zero
     guard force || location != lastCheckedLocation else { return }
     lastCheckedLocation = location
@@ -336,6 +348,7 @@ final class CursorManager {
     ticks &+= 1
     guard ticks % Self.windowCheckEveryTicks == 0 else { return }
     syncSystemCursorWithOverlay()
+    resizeGesture.endIfButtonReleased()
     if resyncWithHardware() { return }
     let before = observer.cursorState
     checkPointer()
@@ -354,7 +367,16 @@ final class CursorManager {
     case .idle: return .arrow
     case .grab: return .openHand
     case .grabbing: return .closedHand
+    case .resize: return Self.resizeCursor
     }
+  }
+
+  private static var resizeCursor: NSCursor {
+    if #available(macOS 15.0, *) { return .frameResize(position: .bottomRight, directions: .all) }
+    // Before macOS 15: AppKit's private diagonal resize cursor, if present.
+    let selector = NSSelectorFromString("_windowResizeNorthWestSouthEastCursor")
+    guard NSCursor.responds(to: selector) else { return .crosshair }
+    return NSCursor.perform(selector)?.takeUnretainedValue() as? NSCursor ?? .crosshair
   }
 }
 
