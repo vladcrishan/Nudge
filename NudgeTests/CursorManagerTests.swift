@@ -103,4 +103,50 @@ final class CursorManagerTests: XCTestCase {
 
         XCTAssertNil(WindowManager.hitTest(Array(entries.prefix(3)), at: CGPoint(x: 500, y: 300), ownPID: own).window, "desktop only")
     }
+
+    /// Counts hides like the window server: the count stops at zero, and an app switch can show the
+    /// cursor (`forcedVisible`) while the hides still count.
+    private final class FakeWindowServer {
+        var hides = 0
+        var forcedVisible = false
+        var isVisible: Bool { forcedVisible || hides == 0 }
+
+        func makeHider() -> SystemCursorHider {
+            var hider = SystemCursorHider()
+            hider.hideCursor = { self.hides += 1; self.forcedVisible = false; return true }
+            hider.showCursor = { self.hides = max(0, self.hides - 1) }
+            hider.isVisible = { self.isVisible }
+            return hider
+        }
+    }
+
+    func testNoHideIsLeftOverWhenAppSwitchesShowTheCursorMidGesture() {
+        let server = FakeWindowServer()
+        var hider = server.makeHider()
+        hider.hide()
+        for _ in 0..<3 {
+            server.forcedVisible = true
+            XCTAssertTrue(hider.rehideIfVisible())
+            XCTAssertFalse(server.isVisible)
+        }
+        server.forcedVisible = true // visible at the moment the gesture ends
+        hider.show()
+        server.forcedVisible = false // the next app or Space switch
+        XCTAssertEqual(server.hides, 0)
+        XCTAssertTrue(server.isVisible)
+    }
+
+    func testLeftoverIsReleasedOnlyWhenNoHideIsWanted() {
+        let server = FakeWindowServer()
+        var hider = server.makeHider()
+        hider.hide()
+        hider.releaseLeftover()
+        XCTAssertFalse(server.isVisible, "an active gesture keeps its hide")
+        hider.show()
+        server.hides = 1
+        hider.releaseLeftover()
+        XCTAssertTrue(server.isVisible)
+        hider.releaseLeftover()
+        XCTAssertEqual(server.hides, 0)
+    }
 }
