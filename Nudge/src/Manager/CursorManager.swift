@@ -24,8 +24,6 @@ enum CursorState: Equatable {
   case grab
   /// Window is being moved.
   case grabbing
-  /// Window is being resized. `nil` quadrant means the bottom-right corner moves.
-  case resize(Quadrant?)
 }
 
 /// What the prefix observer has seen from the keyboard and left mouse button.
@@ -105,9 +103,8 @@ struct SystemCursorHider {
   }
 }
 
-/// Shows stock macOS cursors during window gestures:
-/// open hand while the native drag prefix is held, closed hand while dragging,
-/// and the frame-resize cursor while Nudge resizes.
+/// Shows stock macOS cursors during the native window drag:
+/// open hand while the prefix is held over a window, closed hand while dragging.
 ///
 /// The app under the pointer keeps setting its own cursor on every mouse move, so setting
 /// ours with `NSCursor.set()` flickers. Instead the real cursor is hidden and the gesture
@@ -130,8 +127,7 @@ final class CursorManager {
   private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Nudge", category: "cursor")
 
   private var observer = GestureObserverState()
-  private var trackingState: CursorState?
-  private(set) var currentState: CursorState = .idle
+  private var currentState: CursorState = .idle
   private var baseMonitors: [Any] = []
   private var activeMonitors: [Any] = []
   private var pointerTimer: Timer?
@@ -141,18 +137,18 @@ final class CursorManager {
   private var loggedReappearance = false
   private var overlayShownAt: CFTimeInterval = 0
   private lazy var overlay = CursorOverlayWindow()
-  private var enabledObserver: Any?
   private var systemObservers: [Any] = []
   private lazy var backgroundCursorEnabled: Bool = {
     let cid = _CGSDefaultConnection()
     return CGSSetConnectionProperty(cid, cid, "SetsCursorInBackground" as CFString, kCFBooleanTrue) == 0
   }()
 
-  private init() {
+  private init() {}
+
+  // MARK: - App lifecycle
+
+  func start() {
     installBaseMonitors()
-    enabledObserver = NotificationCenter.default.addObserver(forName: .nudgeEnabledDidChange, object: nil, queue: .main) { [weak self] _ in
-      self?.reset()
-    }
     // Key releases during sleep or a lock can go unseen: drop the drawn cursor and start clean.
     let workspace = NSWorkspace.shared.notificationCenter
     for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
@@ -170,52 +166,28 @@ final class CursorManager {
     }
   }
 
-  // MARK: - Static helpers (pure, unit-tested)
+  func reset() {
+    observer = GestureObserverState()
+    apply()
+  }
 
-  static func resolve(observer: CursorState, tracking: CursorState?) -> CursorState {
-    tracking ?? observer
+  func stop() {
+    reset()
+    (baseMonitors + activeMonitors).forEach(NSEvent.removeMonitor)
+    baseMonitors = []
+    activeMonitors = []
+    systemObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+    systemObservers = []
   }
 
   static func isNativeDragPrefix(_ flags: NSEvent.ModifierFlags) -> Bool {
-    flags.nudgeShortcutFlags == nativeDragPrefix
+    flags.intersection([.command, .option, .shift, .control, .function]) == nativeDragPrefix
   }
 
-  @available(macOS 15.0, *)
-  static func frameResizePosition(for quadrant: Quadrant?) -> NSCursor.FrameResizePosition {
-    switch quadrant {
-    case .topLeft: return .topLeft
-    case .top: return .top
-    case .topRight: return .topRight
-    case .left: return .left
-    case .right: return .right
-    case .bottomLeft: return .bottomLeft
-    case .bottom: return .bottom
-    case .bottomRight, .center, .none: return .bottomRight
-    }
-  }
-
-  // MARK: - Hooks for MouseTracker / app lifecycle
-
-  /// A Nudge move/resize started. It takes priority over the prefix observer.
-  func beginTracking(_ action: MouseAction, quadrant: Quadrant?) {
-    switch action {
-    case .move: trackingState = .grabbing
-    case .resize: trackingState = .resize(quadrant)
-    case .none: trackingState = nil
-    }
-    apply()
-  }
-
-  /// The Nudge gesture ended. Hand back to the prefix observer (open hand if the prefix is still held).
-  func endTracking() {
-    trackingState = nil
-    observer.leftMouseUp()
-    updatePrefix(NSEvent.modifierFlags)
-    apply()
-  }
+  // MARK: - Keeping one cursor on screen
 
   /// Keeps the drawn cursor under the pointer and the real one hidden.
-  func reassert() {
+  private func reassert() {
     guard currentState != .idle else { return }
     overlay.follow(NSEvent.mouseLocation)
     keepSystemCursorHidden()
@@ -234,23 +206,6 @@ final class CursorManager {
       if systemCursor.isHidden { Self.log.info("Gesture cursor overlay not on screen; showing the system cursor") }
       showSystemCursor()
     }
-  }
-
-  func reset() {
-    observer = GestureObserverState()
-    trackingState = nil
-    apply()
-  }
-
-  func cleanup() {
-    reset()
-    (baseMonitors + activeMonitors).forEach(NSEvent.removeMonitor)
-    baseMonitors = []
-    activeMonitors = []
-    if let enabledObserver { NotificationCenter.default.removeObserver(enabledObserver) }
-    enabledObserver = nil
-    systemObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
-    systemObservers = []
   }
 
   /// Re-reads the real modifier and left-button state, in case a release was never delivered
@@ -300,7 +255,7 @@ final class CursorManager {
 
   private func updatePrefix(_ flags: NSEvent.ModifierFlags) {
     let held = Self.isNativeDragPrefix(flags)
-      && PreferencesManager.isNudgeEnabled
+      && Preferences.isEnabled
       && UserDefaults.standard.bool(forKey: Self.nativeDragDefaultsKey)
     observer.flagsChanged(prefixHeld: held)
     if held { checkPointer(force: true) }
@@ -308,7 +263,7 @@ final class CursorManager {
 
   /// While the prefix is held, follows whether the pointer is over a movable window.
   private func checkPointer(force: Bool = false) {
-    guard observer.prefixHeld, !observer.leftDragging, trackingState == nil else { return }
+    guard observer.prefixHeld, !observer.leftDragging else { return }
     let location = CGEvent(source: nil)?.location ?? .zero
     guard force || location != lastCheckedLocation else { return }
     lastCheckedLocation = location
@@ -323,9 +278,7 @@ final class CursorManager {
       return
     }
     defer { updatePointerWatch() }
-    let state = PreferencesManager.isNudgeEnabled || trackingState != nil
-      ? Self.resolve(observer: observer.cursorState, tracking: trackingState)
-      : .idle
+    let state = Preferences.isEnabled ? observer.cursorState : .idle
     guard state != currentState else { reassert(); return }
     let wasIdle = currentState == .idle
     currentState = state
@@ -403,20 +356,7 @@ final class CursorManager {
     case .idle: return .arrow
     case .grab: return .openHand
     case .grabbing: return .closedHand
-    case .resize(let quadrant): return Self.resizeCursor(for: quadrant)
     }
-  }
-
-  private static func resizeCursor(for quadrant: Quadrant?) -> NSCursor {
-    if #available(macOS 15.0, *) {
-      return .frameResize(position: frameResizePosition(for: quadrant), directions: .all)
-    }
-    // macOS 14: AppKit's private diagonal window-resize cursor, if present.
-    let selector = NSSelectorFromString("_windowResizeNorthWestSouthEastCursor")
-    if NSCursor.responds(to: selector), let cursor = NSCursor.perform(selector)?.takeUnretainedValue() as? NSCursor {
-      return cursor
-    }
-    return .crosshair
   }
 }
 
