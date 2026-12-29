@@ -49,7 +49,7 @@ enum StatusViews {
 
   /// The mouse gestures and what they do.
   static func shortcuts() -> NSView {
-    rows([("Move Window", "⌃⌘ + Drag"), ("Resize Window", "⌃⌘ + Right-Drag")].map {
+    rows([("Move Window", "⌃⌘ + Left-Click Drag"), ("Resize Window", "⌃⌘ + Right-Click Drag")].map {
       ($0, label($1, font: .systemFont(ofSize: 12), color: .labelColor))
     })
   }

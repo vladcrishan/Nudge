@@ -38,7 +38,7 @@ final class StatusMenuTests: XCTestCase {
     }
 
     func testShortcutTexts() {
-        XCTAssertEqual(Set(texts(StatusViews.shortcuts())), ["Move Window", "⌃⌘ + Drag", "Resize Window", "⌃⌘ + Right-Drag"])
+        XCTAssertEqual(Set(texts(StatusViews.shortcuts())), ["Move Window", "⌃⌘ + Left-Click Drag", "Resize Window", "⌃⌘ + Right-Click Drag"])
     }
 
     func testCheckmarksFollowState() throws {
