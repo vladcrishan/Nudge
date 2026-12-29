@@ -16,7 +16,7 @@ final class StatusMenuTests: XCTestCase {
     }
 
     func testMenuItems() {
-        XCTAssertEqual(titles(ready), ["Nudge", "-", "Status", "-", "Enabled", "Launch at Login", "-", "Ignored Apps", "Menu Bar Icon", "-", "About Nudge", "Quit Nudge"])
+        XCTAssertEqual(titles(ready), ["Nudge", "-", "Status", "-", "Shortcuts", "-", "Enabled", "Launch at Login", "-", "Ignored Apps", "Menu Bar Icon", "-", "About Nudge", "Quit Nudge"])
     }
 
     func testSetupItemsOnlyShowWhileSomethingIsMissing() {
@@ -35,6 +35,15 @@ final class StatusMenuTests: XCTestCase {
         XCTAssertEqual(Set(shown(SetupStatus(isTrusted: false, isDragOn: false, isEnabled: false))),
                        ["Nudge", "Setup needed", "Accessibility", "Not allowed", "⌃⌘ Window Drag", "Off"])
         XCTAssertEqual(SetupStatus(isTrusted: true, isDragOn: true, isEnabled: false).summary.text, "Off")
+    }
+
+    func testShortcuts() {
+        func icons(_ view: NSView) -> [String] {
+            [(view as? NSImageView)?.image?.accessibilityDescription].compactMap { $0 } + view.subviews.flatMap(icons)
+        }
+        let view = StatusViews.shortcuts()
+        XCTAssertEqual(Set(texts(view)), ["Move Window", "Resize Window", "⌃⌘ +", "Drag"])
+        XCTAssertEqual(icons(view), ["Left-click", "Right-click"])
     }
 
     func testCheckmarksFollowState() throws {

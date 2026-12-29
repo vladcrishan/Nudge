@@ -33,7 +33,7 @@ defaults delete -g NSWindowShouldDragOnGesture
 
 ## Menu
 
-The top of the menu shows whether Nudge has Accessibility access and whether the ⌃⌘ window drag is on. If something is missing, the menu item to fix it is right below.
+The top of the menu shows whether Nudge has Accessibility access and whether the ⌃⌘ window drag is on. If something is missing, the menu item to fix it is right below. Then come the two shortcuts: ⌃⌘ + left-click drag to move a window, ⌃⌘ + right-click drag to resize it.
 
 * **Enabled**: turn the cursors and resizing on or off
 * **Launch at Login**
