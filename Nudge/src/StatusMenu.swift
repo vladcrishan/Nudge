@@ -50,7 +50,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     var items = [info("Nudge", StatusViews.header(status)), .separator(), info("Status", StatusViews.details(status))]
     if !status.isTrusted { items.append(item("Allow Accessibility Access…", #selector(requestAccess))) }
     if !status.isDragOn { items.append(item("Turn On Window Drag in Terminal…", #selector(turnOnDrag))) }
-    items.append(.separator())
+    items += [.separator(), info("Shortcuts", StatusViews.shortcuts()), .separator()]
     let quit = NSMenuItem(title: "Quit Nudge", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     items += [
       item("Enabled", #selector(toggleEnabled), checked: status.isEnabled),

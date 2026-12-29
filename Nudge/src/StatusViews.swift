@@ -44,11 +44,24 @@ enum StatusViews {
 
   /// One line for each thing Nudge needs.
   static func details(_ status: SetupStatus) -> NSView {
-    let grid = NSGridView(views: [("Accessibility", status.access), ("⌃⌘ Window Drag", status.drag)].map {
-      [label($0, font: .systemFont(ofSize: 12), color: .secondaryLabelColor), state($1, textColor: .labelColor)]
+    rows([("Accessibility", status.access), ("⌃⌘ Window Drag", status.drag)].map { ($0, state($1, textColor: .labelColor)) })
+  }
+
+  /// The mouse gestures and what they do.
+  static func shortcuts() -> NSView {
+    rows([("Move Window", "⌃⌘ + Drag"), ("Resize Window", "⌃⌘ + Right-Drag")].map {
+      ($0, label($1, font: .systemFont(ofSize: 12), color: .labelColor))
+    })
+  }
+
+  /// Titles on the left, values on the right. The fixed title width lines the values up across sections.
+  private static func rows(_ rows: [(title: String, value: NSView)]) -> NSView {
+    let grid = NSGridView(views: rows.map {
+      [label($0.title, font: .systemFont(ofSize: 12), color: .secondaryLabelColor), $0.value]
     })
     grid.rowSpacing = 4
     grid.columnSpacing = 16
+    grid.column(at: 0).width = 104
     return padded(grid, vertical: 3)
   }
 
