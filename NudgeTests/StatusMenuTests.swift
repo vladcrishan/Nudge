@@ -37,8 +37,13 @@ final class StatusMenuTests: XCTestCase {
         XCTAssertEqual(SetupStatus(isTrusted: true, isDragOn: true, isEnabled: false).summary.text, "Off")
     }
 
-    func testShortcutTexts() {
-        XCTAssertEqual(Set(texts(StatusViews.shortcuts())), ["Move Window", "⌃⌘ + Left-Click Drag", "Resize Window", "⌃⌘ + Right-Click Drag"])
+    func testShortcuts() {
+        func icons(_ view: NSView) -> [String] {
+            [(view as? NSImageView)?.image?.accessibilityDescription].compactMap { $0 } + view.subviews.flatMap(icons)
+        }
+        let view = StatusViews.shortcuts()
+        XCTAssertEqual(Set(texts(view)), ["Move Window", "Resize Window", "⌃⌘ +", "Drag"])
+        XCTAssertEqual(icons(view), ["Left-click", "Right-click"])
     }
 
     func testCheckmarksFollowState() throws {

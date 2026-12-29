@@ -49,9 +49,39 @@ enum StatusViews {
 
   /// The mouse gestures and what they do.
   static func shortcuts() -> NSView {
-    rows([("Move Window", "⌃⌘ + Left-Click Drag"), ("Resize Window", "⌃⌘ + Right-Click Drag")].map {
-      ($0, label($1, font: .systemFont(ofSize: 12), color: .labelColor))
+    rows([("Move Window", false), ("Resize Window", true)].map { title, rightButton in
+      let mouse = NSImageView(image: mouseIcon(rightButton: rightButton))
+      mouse.contentTintColor = .labelColor
+      let row = NSStackView(views: [
+        label("⌃⌘ +", font: .systemFont(ofSize: 12), color: .labelColor),
+        mouse,
+        label("Drag", font: .systemFont(ofSize: 12), color: .labelColor),
+      ])
+      row.spacing = 3
+      return (title, row)
     })
+  }
+
+  /// A mouse with one of its two buttons filled in. SF Symbols has no such icon.
+  static func mouseIcon(rightButton: Bool) -> NSImage {
+    let icon = NSImage(size: NSSize(width: 11, height: 14), flipped: false) { rect in
+      NSColor.black.set()
+      let frame = rect.insetBy(dx: 0.6, dy: 0.6)
+      let body = NSBezierPath(roundedRect: frame, xRadius: frame.width / 2, yRadius: frame.width / 2)
+      let split = frame.midY + 0.5
+      NSGraphicsContext.saveGraphicsState()
+      body.addClip()
+      NSRect(x: rightButton ? rect.midX : rect.minX, y: split, width: rect.width / 2, height: rect.maxY - split).fill()
+      NSRect(x: rect.minX, y: split - 0.6, width: rect.width, height: 1.2).fill()
+      NSRect(x: rect.midX - 0.6, y: split, width: 1.2, height: rect.maxY - split).fill()
+      NSGraphicsContext.restoreGraphicsState()
+      body.lineWidth = 1.2
+      body.stroke()
+      return true
+    }
+    icon.isTemplate = true
+    icon.accessibilityDescription = rightButton ? "Right-click" : "Left-click"
+    return icon
   }
 
   /// Titles on the left, values on the right. The fixed title width lines the values up across sections.
