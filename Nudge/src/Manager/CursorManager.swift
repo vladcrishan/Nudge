@@ -209,13 +209,27 @@ final class CursorManager {
   private func syncSystemCursorWithOverlay() {
     guard currentState != .idle else { return }
     if !overlay.isVisible { overlay.orderFrontRegardless() }
-    let settling = CACurrentMediaTime() - overlayShownAt < Self.overlaySettleTime
+    var settling = CACurrentMediaTime() - overlayShownAt < Self.overlaySettleTime
+    if !settling, replaceStrandedOverlay() {
+      overlay.show(cursor(for: currentState), at: NSEvent.mouseLocation)
+      overlayShownAt = CACurrentMediaTime()
+      settling = true
+    }
     if overlay.isVisible && (settling || overlay.occlusionState.contains(.visible)) {
       hideSystemCursor()
     } else {
       if systemCursor.isHidden { Self.log.info("Gesture cursor overlay not on screen; showing the system cursor") }
       showSystemCursor()
     }
+  }
+
+  /// Swaps in a new overlay if the current one can't be seen on this Space. Returns true if it did.
+  private func replaceStrandedOverlay() -> Bool {
+    guard overlay.isStranded else { return false }
+    Self.log.info("Gesture cursor overlay isn't on the current Space; recreating it")
+    overlay.close()
+    overlay = CursorOverlayWindow()
+    return true
   }
 
   /// Re-reads the real modifier and left-button state, in case a release was never delivered
@@ -299,6 +313,7 @@ final class CursorManager {
     }
     // Hiding the cursor from a background app needs the same private connection property.
     guard backgroundCursorEnabled else { return }
+    if wasIdle { _ = replaceStrandedOverlay() }
     overlay.show(cursor(for: state), at: NSEvent.mouseLocation)
     if wasIdle { overlayShownAt = CACurrentMediaTime() }
     syncSystemCursorWithOverlay()
@@ -402,6 +417,11 @@ final class CursorOverlayWindow: NSPanel {
 
   override var canBecomeKey: Bool { false }
   override var canBecomeMain: Bool { false }
+
+  /// The window server can drop the window from some Spaces although it should be on all of them.
+  /// Showing it again or resetting `collectionBehavior` doesn't bring it back; only a new window does.
+  /// A window that was never shown has no number yet and belongs to no Space.
+  var isStranded: Bool { windowNumber > 0 && !isOnActiveSpace }
 
   func show(_ cursor: NSCursor, at location: NSPoint) {
     let scale = Self.cursorScale

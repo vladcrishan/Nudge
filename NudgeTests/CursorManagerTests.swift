@@ -2,6 +2,11 @@ import XCTest
 import AppKit
 @testable import Nudge_Dev
 
+// Private window-server calls, to put a window in the state the overlay can end up in.
+@_silgen_name("CGSMainConnectionID") private func CGSMainConnectionID() -> Int32
+@_silgen_name("CGSGetActiveSpace") private func CGSGetActiveSpace(_ connection: Int32) -> UInt64
+@_silgen_name("CGSRemoveWindowsFromSpaces") private func CGSRemoveWindowsFromSpaces(_ connection: Int32, _ windows: CFArray, _ spaces: CFArray)
+
 final class CursorManagerTests: XCTestCase {
 
     func testObserverPrefixShowsOpenHand() {
@@ -61,6 +66,30 @@ final class CursorManagerTests: XCTestCase {
         // 32x32 image, hot spot 15,16 from the top-left; pointer at (100, 200) in AppKit coordinates.
         let origin = CursorOverlayWindow.origin(for: NSPoint(x: 100, y: 200), hotSpot: NSPoint(x: 15, y: 16), size: NSSize(width: 32, height: 32))
         XCTAssertEqual(origin, NSPoint(x: 85, y: 184))
+    }
+
+    func testOverlayDroppedFromTheCurrentSpaceIsStranded() throws {
+        let overlay = CursorOverlayWindow()
+        XCTAssertFalse(overlay.isStranded, "never shown")
+        overlay.show(.openHand, at: NSPoint(x: 100, y: 100))
+        defer { overlay.close() }
+        RunLoop.main.run(until: Date() + 0.2)
+        try XCTSkipUnless(overlay.isOnActiveSpace, "needs a logged-in desktop session")
+        XCTAssertFalse(overlay.isStranded)
+
+        let connection = CGSMainConnectionID()
+        CGSRemoveWindowsFromSpaces(connection, [overlay.windowNumber] as CFArray, [CGSGetActiveSpace(connection)] as CFArray)
+        RunLoop.main.run(until: Date() + 0.2)
+        try XCTSkipIf(overlay.isOnActiveSpace, "the window server kept the window on the Space")
+        overlay.orderOut(nil)
+        overlay.show(.openHand, at: NSPoint(x: 100, y: 100))
+        XCTAssertTrue(overlay.isStranded, "showing it again doesn't bring it back")
+
+        let replacement = CursorOverlayWindow()
+        replacement.show(.openHand, at: NSPoint(x: 100, y: 100))
+        defer { replacement.close() }
+        RunLoop.main.run(until: Date() + 0.2)
+        XCTAssertFalse(replacement.isStranded)
     }
 
     func testOpenHandOnlyOverAWindow() {
